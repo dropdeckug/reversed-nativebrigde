@@ -1,0 +1,1 @@
+ALTER TABLE public.builds ADD COLUMN IF NOT EXISTS error_info JSONB;
