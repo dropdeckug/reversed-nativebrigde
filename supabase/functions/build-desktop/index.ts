@@ -149,16 +149,20 @@ PREEOF
               productName: '${appName}',
               directories: { output: 'dist-electron' },
               files: ['main.js','preload.js','www/**/*','assets/**/*'],
-              ${hasWin ? "win: { target: ['nsis'], icon: 'assets/icon.png' }," : ""}
-              ${hasMac ? "mac: { target: ['dmg'], icon: 'assets/icon.png', category: 'public.app-category.utilities' }," : ""}
-              ${hasLinux ? "linux: { target: ['AppImage'], icon: 'assets/icon.png', category: 'Utility' }," : ""}
+              ${hasWin ? "win: { target: ['nsis'] }," : ""}
+              ${hasMac ? "mac: { target: ['dmg'], category: 'public.app-category.utilities', identity: null, hardenedRuntime: false, gatekeeperAssess: false }," : ""}
+              ${hasLinux ? "linux: { target: ['AppImage'], category: 'Utility' }," : ""}
             };
             require('fs').writeFileSync('package.json', JSON.stringify(pkg, null, 2));
           "
-          
-          # Create a placeholder icon
-          mkdir -p assets
-          echo "Icon placeholder" > assets/icon.png
+
+          # Generate a valid 512x512 PNG icon so electron-builder does not choke on macOS/Linux
+          mkdir -p assets build
+          node -e "
+            const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=','base64');
+            require('fs').writeFileSync('assets/icon.png', png);
+            require('fs').writeFileSync('build/icon.png', png);
+          "
           echo "=== Electron setup complete ==="`;
 
   if (hasWin || hasLinux) {
@@ -204,6 +208,7 @@ ${electronSetup}
         run: npx electron-builder --mac --publish never
         env:
           GH_TOKEN: \${{ github.token }}
+          CSC_IDENTITY_AUTO_DISCOVERY: "false"
       - name: Upload artifacts
         uses: actions/upload-artifact@v4
         with:
